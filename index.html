@@ -433,10 +433,27 @@ return html`<section class="py-8"><${Lb}>Grade semanal<//><h2 class="hd text-5xl
 
 const Pick=({f,s,fx})=>html`<${React.Fragment}>${!fx&&html`<${F} l="Matéria"><select class="in" value=${f.sid} onChange=${s('sid')}>${SUBJ.map(j=>html`<option key=${j.id} value=${j.id}>${j.n}</option>`)}</select><//>`}${SB[f.sid].p.length>1&&html`<${F} l="Professor"><select class="in" value=${f.pf} onChange=${s('pf')}><option value="">Geral</option>${SB[f.sid].p.map(p=>html`<option key=${p}>${p}</option>`)}</select><//>`}<//>`;
 
+function useFormSave(done) {
+  const [message, setMessage] = useState('');
+  const [saving, setSaving] = useState(false);
+  const locked = React.useRef(false);
+  async function submit(event, validation, commit) {
+    event.preventDefault();
+    if (locked.current) return;
+    if (validation) { setMessage(validation); return; }
+    locked.current = true;
+    setSaving(true);
+    setMessage('');
+    await commit();
+    done();
+  }
+  return {submit, saving, message};
+}
 const BookForm=({x,sid,pf,done,it})=>{const [f,setF]=useState(it?{sid:it.sid,pf:it.pf||'',title:it.title,author:it.author||'',total:String(it.total),read:String(it.read),due:it.due||''}:{sid:sid||SUBJ[0].id,pf:pf||'',title:'',author:'',total:'',read:'0',due:''});
 const s=k=>e=>setF({...f,[k]:e.target.value});
-const add=()=>{const t=+f.total;if(!f.title||!(t>0))return;const o={sid:f.sid,pf:SB[f.sid].p.length>1?f.pf:'',title:f.title,author:f.author,total:t,read:Math.min(t,+f.read||0),due:f.due};const id=it?.id||uid();x.up('books',L=>it?L.map(y=>y.id===it.id?{...y,...Object.fromEntries(Object.entries(o).filter(([k,v])=>v!==it[k]))}:y):[...L,{id,...o}]);done()};
-return html`<div class="grid sm:grid-cols-3 gap-3 bg-sf border border-ln rounded-md p-4 mt-4"><${Pick} f=${f} s=${s} fx=${!!sid}/><${F} l="Título da obra"><input class="in" value=${f.title} onChange=${s('title')}/><//><${F} l="Autor"><input class="in" value=${f.author} onChange=${s('author')}/><//><${F} l="Total de páginas"><input type="number" min="1" class="in" value=${f.total} onChange=${s('total')}/><//><${F} l="Páginas já lidas"><input type="number" min="0" class="in" value=${f.read} onChange=${s('read')}/><//><${F} l="Prazo de entrega"><input type="date" class="in" value=${f.due} onChange=${s('due')}/><//><div class="sm:col-span-3"><${Btn} onClick=${add}><${Ic} n="Check" s=${14}/> ${it?'Salvar alterações':'Salvar leitura'}<//> <button class="gh ml-2" onClick=${done}>Cancelar</button></div></div>`};
+const {submit,saving,message}=useFormSave(done);
+const add=event=>{const t=+f.total;return submit(event,!f.title.trim()?'Informe o título da obra.':!Number.isInteger(t)||t<1?'Informe o total de páginas (1 ou mais).':null,()=>{const o={sid:f.sid,pf:SB[f.sid].p.length>1?f.pf:'',title:f.title.trim(),author:f.author,total:t,read:Math.min(t,+f.read||0),due:f.due};const id=it?.id||uid();return x.up('books',L=>it?L.map(y=>y.id===it.id?{...y,...Object.fromEntries(Object.entries(o).filter(([k,v])=>v!==it[k]))}:y):[...L,{id,...o}]);});};
+return html`<form noValidate onSubmit=${add}><fieldset disabled=${saving} class="grid sm:grid-cols-3 gap-3 bg-sf border border-ln rounded-md p-4 mt-4"><${Pick} f=${f} s=${s} fx=${!!sid}/><${F} l="Título da obra"><input class="in" value=${f.title} onChange=${s('title')}/><//><${F} l="Autor"><input class="in" value=${f.author} onChange=${s('author')}/><//><${F} l="Total de páginas"><input type="number" min="1" class="in" value=${f.total} onChange=${s('total')}/><//><${F} l="Páginas já lidas"><input type="number" min="0" class="in" value=${f.read} onChange=${s('read')}/><//><${F} l="Prazo de entrega"><input type="date" class="in" value=${f.due} onChange=${s('due')}/><//><div class="sm:col-span-3"><${Btn} type="submit"><${Ic} n="Check" s=${14}/> ${saving?'Salvando…':it?'Salvar alterações':'Salvar leitura'}<//> <button type="button" class="gh ml-2" onClick=${done}>Cancelar</button></div></fieldset><p role="status" class="text-sm mt-3">${saving?x.status:message}</p>${saving&&x.status.includes('pendentes')&&html`<button type="button" class="gh" onClick=${x.retry}>Tentar novamente</button>`}</form>`};
 
 const Book=({b,x,onEdit})=>{const p=b.total?b.read/b.total*100:0,set=n=>x.up('books',L=>L.map(y=>y.id===b.id?{...y,read:Math.max(0,Math.min(y.total,Math.round(typeof n==='function'?n(y.read):n)||0))}:y));
 return html`<div class="bg-sf border border-ln rounded-md p-5"><div class="flex justify-between gap-3"><div><h4 class="font-semibold leading-tight">${b.title}</h4><p class="text-xs text-mut mt-1">${b.author?b.author+' · ':''}${SB[b.sid].n}${b.pf?' · '+b.pf:''}</p></div><div class="flex gap-2 shrink-0 h-fit"><button onClick=${onEdit} class="gh flex items-center gap-1"><${Ic} n="Pencil" s=${12}/> Editar</button><button onClick=${()=>x.up('books',L=>L.filter(y=>y.id!==b.id))} class="gh hover:text-co">Excluir</button></div></div>
@@ -449,8 +466,9 @@ return html`<section class="py-8 ${sid?'border-t border-ln mt-8':''}"><div class
 
 const EvForm=({x,sid,pf,done,it})=>{const [f,setF]=useState(it?{sid:it.sid,pf:it.pf||'',t:it.t,title:it.title,date:it.date||'',w:it.w||'',steps:false}:{sid:sid||SUBJ[0].id,pf:pf||'',t:'Trabalho',title:'',date:'',w:'',steps:true});
 const s=k=>e=>setF({...f,[k]:e.target.type==='checkbox'?e.target.checked:e.target.value});
-const add=()=>{if(!f.title)return;const o={sid:f.sid,pf:SB[f.sid].p.length>1?f.pf:'',t:f.t,title:f.title,date:f.date,w:f.w};const id=it?.id||uid();x.up('evals',L=>it?L.map(y=>y.id===it.id?{...y,...Object.fromEntries(Object.entries(o).filter(([k,v])=>v!==it[k]))}:y):[...L,{id,...o,st:0,subs:f.t!=='Prova'&&f.steps?STEPS.map(t=>({t,d:0})):[]}]);done()};
-return html`<div class="grid sm:grid-cols-3 gap-3 bg-sf border border-ln rounded-md p-4 mt-4"><${Pick} f=${f} s=${s} fx=${!!sid}/><${F} l="Tipo"><select class="in" value=${f.t} onChange=${s('t')}>${TY.map(t=>html`<option key=${t}>${t}</option>`)}</select><//><${F} l="Título"><input class="in" value=${f.title} onChange=${s('title')}/><//><${F} l="Data de entrega / realização"><input type="date" class="in" value=${f.date} onChange=${s('date')}/><//><${F} l="Peso / nota"><input class="in" placeholder="ex.: 3,0" value=${f.w} onChange=${s('w')}/><//>${!it&&html`<label class="flex items-center gap-2 text-sm self-end pb-2"><input type="checkbox" checked=${f.steps} onChange=${s('steps')}/> Dividir em etapas</label>`}<div class="sm:col-span-3"><${Btn} onClick=${add}><${Ic} n="Check" s=${14}/> ${it?'Salvar alterações':'Salvar avaliação'}<//> <button class="gh ml-2" onClick=${done}>Cancelar</button></div></div>`};
+const {submit,saving,message}=useFormSave(done);
+const add=event=>{return submit(event,!f.title.trim()?'Informe o título da avaliação.':null,()=>{const o={sid:f.sid,pf:SB[f.sid].p.length>1?f.pf:'',t:f.t,title:f.title.trim(),date:f.date,w:f.w};const id=it?.id||uid();return x.up('evals',L=>it?L.map(y=>y.id===it.id?{...y,...Object.fromEntries(Object.entries(o).filter(([k,v])=>v!==it[k]))}:y):[...L,{id,...o,st:0,subs:f.t!=='Prova'&&f.steps?STEPS.map(t=>({t,d:0})):[]}]);});};
+return html`<form noValidate onSubmit=${add}><fieldset disabled=${saving} class="grid sm:grid-cols-3 gap-3 bg-sf border border-ln rounded-md p-4 mt-4"><${Pick} f=${f} s=${s} fx=${!!sid}/><${F} l="Tipo"><select class="in" value=${f.t} onChange=${s('t')}>${TY.map(t=>html`<option key=${t}>${t}</option>`)}</select><//><${F} l="Título"><input class="in" value=${f.title} onChange=${s('title')}/><//><${F} l="Data de entrega / realização"><input type="date" class="in" value=${f.date} onChange=${s('date')}/><//><${F} l="Peso / nota"><input class="in" placeholder="ex.: 3,0" value=${f.w} onChange=${s('w')}/><//>${!it&&html`<label class="flex items-center gap-2 text-sm self-end pb-2"><input type="checkbox" checked=${f.steps} onChange=${s('steps')}/> Dividir em etapas</label>`}<div class="sm:col-span-3"><${Btn} type="submit"><${Ic} n="Check" s=${14}/> ${saving?'Salvando…':it?'Salvar alterações':'Salvar avaliação'}<//> <button type="button" class="gh ml-2" onClick=${done}>Cancelar</button></div></fieldset><p role="status" class="text-sm mt-3">${saving?x.status:message}</p>${saving&&x.status.includes('pendentes')&&html`<button type="button" class="gh" onClick=${x.retry}>Tentar novamente</button>`}</form>`};
 
 const Ev=({e,x,sid,onEdit})=>{const [n,setN]=useState(''),p=frac(e)*100,upd=fn=>x.up('evals',L=>L.map(y=>y.id===e.id?fn(y):y));
 const tog=i=>upd(y=>{const subs=y.subs.map((z,j)=>j===i?{...z,d:z.d?0:1}:z),k=subs.filter(z=>z.d).length;return{...y,subs,st:k===subs.length?2:k?1:0}});
@@ -583,12 +601,12 @@ function useAgenda(session) {
           if(!result.ok)throw Error('Falha ao salvar ('+result.status+').');
           next=decode(payload);
         }
-        state.queue.shift();state.epoch++;state.base=next;state.issue='';publish();
+        state.queue.shift();op.resolve();state.epoch++;state.base=next;state.issue='';publish();
       }
     }catch(e){state.issue=e.message+' Alterações pendentes nesta aba.';publish()}
     finally{state.busy=false;state.refresh?.()}
   }
-  const change=fn=>{state.queue.push({fn,seq:++state.seq});state.epoch++;state.issue='';publish();drain()};
+  const change=fn=>new Promise(resolve=>{state.queue.push({fn,seq:++state.seq,resolve});state.epoch++;state.issue='';publish();drain()});
   useEffect(()=>{
     let closed=false,stream,retry,version=0;
     async function refresh(){
@@ -630,7 +648,7 @@ const [v,setV]=useState('home'),[sid,setSid]=useState(null),[pf,setPf]=useState(
 useEffect(()=>{if(D.theme)document.documentElement.dataset.theme=D.theme;else delete document.documentElement.dataset.theme},[D.theme]);
 const dark=D.theme?D.theme==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;
 const go=k=>{setV(k);window.scrollTo(0,0)};
-const x={D,setD,v,go,sid,pf,setPf,up:(k,fn)=>setD(d=>({...d,[k]:fn(d[k])})),P:s=>pct(s,D.books,D.evals),open:(s,p='')=>{setSid(s);setPf(p);go('subj')}};
+const x={D,setD,status,retry,v,go,sid,pf,setPf,up:(k,fn)=>setD(d=>({...d,[k]:fn(d[k])})),P:s=>pct(s,D.books,D.evals),open:(s,p='')=>{setSid(s);setPf(p);go('subj')}};
 x.tot=SUBJ.reduce((a,s)=>a+x.P(s.id),0)/SUBJ.length;
 return html`<div><header class="flex items-center justify-between gap-4 py-5 border-b border-ln flex-wrap"><div class="flex items-baseline gap-4"><b class="hd text-2xl">Rotina®</b><span class="lb text-mut hidden sm:block">Teologia / 3º ano / 2027.1</span></div>
 <nav class="flex gap-5 items-center flex-wrap">${NAV.map(([k,l])=>html`<button key=${k} onClick=${()=>go(k)} class="lb ${v===k?'text-bl underline underline-offset-8':''}">${l}</button>`)}<button aria-label="Backup" onClick=${()=>setBk(true)}><${Ic} n="Download"/></button><button aria-label="Alternar tema" onClick=${()=>setD(d=>({...d,theme:dark?'light':'dark'}))}><${Ic} n=${dark?'Sun':'Moon'}/></button></nav></header>
