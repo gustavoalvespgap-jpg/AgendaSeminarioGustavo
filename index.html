@@ -380,7 +380,8 @@ const Ic=({n,s=16})=>{const C=LU[n];return C?React.createElement(C,{size:s,strok
 const DAYS=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
 const SUBJ=[
 {id:'mu',n:'Missões Urbanas',p:['Rev. Chun']},
-{id:'hi',n:'História da Igreja 3',p:['Rev. Walter','Rev. Christian']},
+{id:'pp3',n:'Prática de Pregação 3',p:['Rev. André Silvério']},
+{id:'hi',n:'História da Igreja 3',p:['Rev. Cristhian']},
 {id:'at',n:'Exegese AT 1',p:['Rev. Dario']},
 {id:'cv',n:'Cosmovisão',p:['Rev. Hermisten']},
 {id:'po',n:'Poimênica',p:['Rev. Jônatas M']},
@@ -389,7 +390,7 @@ const SUBJ=[
 {id:'nt',n:'Exegese NT 1',p:['Rev. Jair P']}];
 const SB=Object.fromEntries(SUBJ.map(s=>[s.id,s]));
 // [dia, início, fim, matéria, professor, sala, nota]
-const GR=[[1,'08h45','10h25','mu','Rev. Chun','S23'],[2,'07h00','08h40','hi','Rev. Walter','S22'],[2,'08h45','10h25','at','Rev. Dario','S21'],[2,'10h40','12h20','cv','Rev. Hermisten','S22'],[3,'07h00','10h25','hi','Rev. Christian','S22','2 tempos'],[3,'10h40','12h20','po','Rev. Jônatas M','S23'],[3,'19h00','20h30','ts','Rev. Hermisten','S21','Noturno'],[5,'08h45','10h25','ac','Rev. Sérgio','S21'],[5,'10h40','12h20','nt','Rev. Jair P','S23']];
+const GR=[[1,'08h45','10h25','mu','Rev. Chun','S23'],[2,'07h00','08h40','pp3','Rev. André Silvério','Capela'],[2,'08h45','10h25','at','Rev. Dario','S21'],[2,'10h40','12h20','cv','Rev. Hermisten','S22'],[3,'07h00','10h25','hi','Rev. Cristhian','S22','2 tempos'],[3,'10h40','12h20','po','Rev. Jônatas M','S23'],[3,'19h00','20h30','ts','Rev. Hermisten','S21','Noturno'],[5,'08h45','10h25','ac','Rev. Sérgio','S21'],[5,'10h40','12h20','nt','Rev. Jair P','S23']];
 const TY=['Prova','Fichamento','Resenha','Exegese','Seminário','Trabalho'];
 const ST=['Não iniciado','Em andamento','Concluído'];
 const STEPS=['Pesquisa bibliográfica','Rascunho','Revisão','Entrega'];
@@ -417,7 +418,7 @@ const F=({l,children})=>html`<label class="block"><span class="lb text-mut">${l}
 const Ring=({v})=>{const a=v/100*2*Math.PI-Math.PI/2,R=124,C=2*Math.PI*R;
 return html`<div class="mx-auto w-full max-w-sm"><svg viewBox="0 0 300 300" role="img" aria-label=${'Progresso geral '+Math.round(v)+'%'}><circle cx="150" cy="150" r="104" fill="var(--bl)"/><circle cx="150" cy="150" r=${R} fill="none" stroke="var(--ln)" strokeWidth="1"/><circle cx="150" cy="150" r=${R} fill="none" stroke="var(--ink)" strokeWidth="3" strokeDasharray=${C} strokeDashoffset=${C*(1-v/100)} transform="rotate(-90 150 150)" style=${{transition:'stroke-dashoffset .8s'}}/><circle cx=${150+R*Math.cos(a)} cy=${150+R*Math.sin(a)} r="8" fill="var(--co)"/><text x="150" y="164" textAnchor="middle" fill="#fff" style=${{font:'800 70px "Inter Tight",Inter,sans-serif',letterSpacing:'-3px'}}>${Math.round(v)}%</text><text x="150" y="190" textAnchor="middle" fill="#fff" style=${{font:'600 10px Inter,sans-serif',letterSpacing:'2px'}}>DO SEMESTRE</text></svg></div>`};
 
-const Slot=({g,x})=>html`<button onClick=${()=>x.open(g[3],g[4])} class="w-full text-left bg-sf border rounded-md p-3 mb-3 hover:border-ink ${g[6]==='Noturno'?'border-co':'border-ln'}"><div class="lb text-mut flex justify-between gap-2"><span>${g[1]} – ${g[2]}</span>${g[6]&&html`<span class="text-co">${g[6]}</span>`}</div><div class="font-semibold mt-1 leading-tight">${SB[g[3]].n}</div><div class="text-xs text-mut mt-1">${g[4]} · Sala ${g[5]}</div></button>`;
+const Slot=({g,x})=>html`<button onClick=${()=>x.open(g[3],g[4])} class="w-full text-left bg-sf border rounded-md p-3 mb-3 hover:border-ink ${g[6]==='Noturno'?'border-co':'border-ln'}"><div class="lb text-mut flex justify-between gap-2"><span>${g[1]} – ${g[2]}</span>${g[6]&&html`<span class="text-co">${g[6]}</span>`}</div><div class="font-semibold mt-1 leading-tight">${SB[g[3]].n}</div><div class="text-xs text-mut mt-1">${g[4]} · ${g[5]==='Capela'?'Capela':'Sala '+g[5]}</div></button>`;
 
 const Home=({x})=>{const D=x.D,td=new Date().getDay(),hj=GR.filter(g=>g[0]===td),pg=D.books.reduce((a,b)=>a+b.read,0),pt=D.books.reduce((a,b)=>a+b.total,0),ev=D.evals.filter(e=>e.st===2).length;
 return html`<div>
@@ -466,7 +467,7 @@ const Subj=({x})=>{const s=SB[x.sid],multi=s.p.length>1,pf=multi?x.pf:'',p=x.P(s
 return html`<section class="py-8"><button onClick=${()=>x.go('home')} class="lb flex items-center gap-2 text-mut"><${Ic} n="ArrowLeft" s=${14}/> Painel</button>
 <div class="grid md:grid-cols-3 gap-6 mt-6 items-end"><div class="md:col-span-2"><${Lb}>Matéria<//><h2 class="hd text-5xl md:text-7xl mt-2">${s.n}</h2></div><div><span class="hd text-6xl">${Math.round(p)}%</span><div class="mt-3"><${Bar} v=${p}/></div></div></div>
 ${multi&&html`<div class="flex gap-2 mt-6 flex-wrap">${['',...s.p].map(t=>html`<button key=${t||'all'} onClick=${()=>x.setPf(t)} class="lb px-3 py-2 rounded-sm border ${pf===t?'bg-ink text-bg border-ink':'border-ln'}">${t||'Todos'}</button>`)}</div>`}
-<div class="grid sm:grid-cols-2 gap-3 mt-6">${GR.filter(g=>g[3]===s.id&&(!pf||g[4]===pf)).map((g,i)=>html`<div key=${i} class="border border-ln rounded-md p-3 text-sm"><b>${DAYS[g[0]]}</b> · ${g[1]}–${g[2]} · Sala ${g[5]}<div class="text-xs text-mut mt-1">${g[4]}${g[6]?' · '+g[6]:''}</div></div>`)}</div>
+<div class="grid sm:grid-cols-2 gap-3 mt-6">${GR.filter(g=>g[3]===s.id&&(!pf||g[4]===pf)).map((g,i)=>html`<div key=${i} class="border border-ln rounded-md p-3 text-sm"><b>${DAYS[g[0]]}</b> · ${g[1]}–${g[2]} · ${g[5]==='Capela'?'Capela':'Sala '+g[5]}<div class="text-xs text-mut mt-1">${g[4]}${g[6]?' · '+g[6]:''}</div></div>`)}</div>
 <${Books} x=${x} sid=${s.id} pf=${pf}/><${Evals} x=${x} sid=${s.id} pf=${pf}/></section>`};
 
 const Backup=({x,close})=>{const [t,setT]=useState(JSON.stringify({books:x.D.books,evals:x.D.evals,cfg:x.D.cfg,theme:x.D.theme},null,1)),[m,setM]=useState('');
