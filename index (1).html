@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rotina Acadêmica · Teologia 2027.1</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>tailwind.config={theme:{extend:{colors:{bg:'var(--bg)',sf:'var(--sf)',ink:'var(--ink)',mut:'var(--mut)',ln:'var(--ln)',bl:'var(--bl)',co:'var(--co)'}}}}</script>
+<style>
+:root{--bg:#e9e6e0;--sf:#f3f1ec;--ink:#0c0c0c;--mut:#6b6862;--ln:#cdc8bf;--bl:#1530d6;--co:#f0704a;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d0d0e;--sf:#161618;--ink:#f0ede7;--mut:#908c85;--ln:#2b2b2f;--bl:#5470ff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d0d0e;--sf:#161618;--ink:#f0ede7;--mut:#908c85;--ln:#2b2b2f;--bl:#5470ff;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif}
+.hd{font-family:'Inter Tight',Inter,system-ui,sans-serif;font-weight:800;letter-spacing:-.04em;line-height:.92;text-transform:uppercase}
+.lb{font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;font-weight:600}
+.bar{transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.in{display:block;width:100%;margin-top:4px;background:transparent;border:1px solid var(--ln);border-radius:4px;padding:8px 10px;font-size:13px;color:var(--ink)}
+.in:focus,button:focus-visible{outline:2px solid var(--bl);outline-offset:1px}
+select.in option{background:var(--sf);color:var(--ink)}
+.gh{border:1px solid var(--ln);border-radius:4px;padding:5px 10px;font-size:11px;font-weight:600}
+.gh:hover{border-color:var(--ink)}
+@media(prefers-reduced-motion:reduce){.bar{transition:none}}
+</style>
+</head>
+<body>
+<div id="r" class="max-w-6xl mx-auto px-5 pb-16"></div>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lucide-react@0.383.0/dist/umd/lucide-react.min.js"></script>
+<script>
+const {useState,useEffect}=React;
+const html=htm.bind(React.createElement);
+const LU=window.lucideReact||window.LucideReact||{};
+const Ic=({n,s=16})=>{const C=LU[n];return C?React.createElement(C,{size:s,strokeWidth:1.75}):null};
+const DAYS=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+const SUBJ=[
+{id:'mu',n:'Missões Urbanas',p:['Rev. Chun']},
+{id:'hi',n:'História da Igreja 3',p:['Rev. Walter','Rev. Christian']},
+{id:'at',n:'Exegese AT 1',p:['Rev. Dario']},
+{id:'cv',n:'Cosmovisão',p:['Rev. Hermisten']},
+{id:'po',n:'Poimênica',p:['Rev. Jônatas M']},
+{id:'ts',n:'Teologia Sistemática 3',p:['Rev. Hermisten']},
+{id:'ac',n:'Adm. Conflitos na Igreja',p:['Rev. Sérgio']},
+{id:'nt',n:'Exegese NT 1',p:['Rev. Jair P']}];
+const SB=Object.fromEntries(SUBJ.map(s=>[s.id,s]));
+// [dia, início, fim, matéria, professor, sala, nota]
+const GR=[[1,'08h45','10h25','mu','Rev. Chun','S23'],[2,'07h00','08h40','hi','Rev. Walter','S22'],[2,'08h45','10h25','at','Rev. Dario','S21'],[2,'10h40','12h20','cv','Rev. Hermisten','S22'],[3,'07h00','10h25','hi','Rev. Christian','S22','2 tempos'],[3,'10h40','12h20','po','Rev. Jônatas M','S23'],[3,'19h00','20h30','ts','Rev. Hermisten','S21','Noturno'],[5,'08h45','10h25','ac','Rev. Sérgio','S21'],[5,'10h40','12h20','nt','Rev. Jair P','S23']];
+const TY=['Prova','Fichamento','Resenha','Exegese','Seminário','Trabalho'];
+const ST=['Não iniciado','Em andamento','Concluído'];
+const STEPS=['Pesquisa bibliográfica','Rascunho','Revisão','Entrega'];
+const KEY='rotina-teologia-2027-1';
+const DC={buf:14,mp:2,mpx:4,me:90,sd:[1,2,3,4,5,6]};
+const tg=(s,b)=>{const t=new Date(s+'T12:00:00');t.setDate(t.getDate()-b);return t};
+const fm=d=>String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0');
+const sdl=(t,sd)=>{const a=new Date();a.setHours(12,0,0,0);let n=0;for(;a<=t;a.setDate(a.getDate()+1))if(sd.includes(a.getDay()))n++;return n};
+const hm=m=>m>=60?Math.floor(m/60)+'h'+String(Math.round(m%60)).padStart(2,'0'):Math.round(m)+' min';
+const plan=D=>{const c=D.cfg,r=[];
+D.books.forEach(b=>{if(b.read>=b.total||!b.due)return;const rem=b.total-b.read,t=tg(b.due,c.buf),n=sdl(t,c.sd),k=Math.max(1,n),p=Math.ceil(rem/k);r.push({id:b.id,sid:b.sid,pf:b.pf,k:'Leitura',title:b.title,t,n,ppd:p,min:rem*(b.sid==='at'||b.sid==='nt'?c.mpx:c.mp)/k,go:'Ler até a pág. '+Math.min(b.total,b.read+p)})});
+D.evals.forEach(e=>{if(e.st>=2||!e.date||e.t==='Prova')return;const rem=e.subs.length?e.subs.filter(z=>!z.d).length:1-e.st/2,t=tg(e.date,c.buf),n=sdl(t,c.sd),nx=e.subs.find(z=>!z.d);r.push({id:e.id,sid:e.sid,pf:e.pf,k:e.t,title:e.title,t,n,min:rem*c.me/Math.max(1,n),go:nx?'Etapa: '+nx.t:'Avançar no trabalho'})});
+return r.sort((a,b)=>a.t-b.t)};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const fd=s=>s?s.split('-').reverse().slice(0,2).join('/'):'—';
+const frac=e=>e.st===2?1:e.subs&&e.subs.length?e.subs.filter(z=>z.d).length/e.subs.length:e.st/2;
+const pct=(s,B,E)=>{const b=B.filter(x=>x.sid===s),e=E.filter(x=>x.sid===s),t=b.reduce((a,x)=>a+x.total,0),q=[];if(t)q.push(b.reduce((a,x)=>a+x.read,0)/t);if(e.length)q.push(e.reduce((a,x)=>a+frac(x),0)/e.length);return q.length?q.reduce((a,x)=>a+x,0)/q.length*100:0};
+const nxt=(s,D)=>{const a=[...D.books.filter(b=>b.sid===s&&b.read<b.total&&b.due).map(b=>[b.due,b.title]),...D.evals.filter(e=>e.sid===s&&e.st<2&&e.date).map(e=>[e.date,e.title])].sort();return a[0]?fd(a[0][0])+' '+a[0][1]:'sem prazos'};
+
+const Bar=({v})=>html`<div class="h-1.5 w-full rounded-full overflow-hidden bg-ln"><div class="bar h-full rounded-full" style=${{width:Math.min(100,v)+'%',background:'var(--bl)'}}></div></div>`;
+const Lb=({children,c=''})=>html`<span class="lb text-mut ${c}">${children}</span>`;
+const Btn=({children,...p})=>html`<button ...${p} class="lb inline-flex items-center gap-2 bg-bl text-white px-4 py-2.5 rounded-sm hover:opacity-90">${children}</button>`;
+const F=({l,children})=>html`<label class="block"><span class="lb text-mut">${l}</span>${children}</label>`;
+
+const Ring=({v})=>{const a=v/100*2*Math.PI-Math.PI/2,R=124,C=2*Math.PI*R;
+return html`<div class="mx-auto w-full max-w-sm"><svg viewBox="0 0 300 300" role="img" aria-label=${'Progresso geral '+Math.round(v)+'%'}><circle cx="150" cy="150" r="104" fill="var(--bl)"/><circle cx="150" cy="150" r=${R} fill="none" stroke="var(--ln)" strokeWidth="1"/><circle cx="150" cy="150" r=${R} fill="none" stroke="var(--ink)" strokeWidth="3" strokeDasharray=${C} strokeDashoffset=${C*(1-v/100)} transform="rotate(-90 150 150)" style=${{transition:'stroke-dashoffset .8s'}}/><circle cx=${150+R*Math.cos(a)} cy=${150+R*Math.sin(a)} r="8" fill="var(--co)"/><text x="150" y="164" textAnchor="middle" fill="#fff" style=${{font:'800 70px "Inter Tight",Inter,sans-serif',letterSpacing:'-3px'}}>${Math.round(v)}%</text><text x="150" y="190" textAnchor="middle" fill="#fff" style=${{font:'600 10px Inter,sans-serif',letterSpacing:'2px'}}>DO SEMESTRE</text></svg></div>`};
+
+const Slot=({g,x})=>html`<button onClick=${()=>x.open(g[3],g[4])} class="w-full text-left bg-sf border rounded-md p-3 mb-3 hover:border-ink ${g[6]==='Noturno'?'border-co':'border-ln'}"><div class="lb text-mut flex justify-between gap-2"><span>${g[1]} – ${g[2]}</span>${g[6]&&html`<span class="text-co">${g[6]}</span>`}</div><div class="font-semibold mt-1 leading-tight">${SB[g[3]].n}</div><div class="text-xs text-mut mt-1">${g[4]} · Sala ${g[5]}</div></button>`;
+
+const Home=({x})=>{const D=x.D,td=new Date().getDay(),hj=GR.filter(g=>g[0]===td),pg=D.books.reduce((a,b)=>a+b.read,0),pt=D.books.reduce((a,b)=>a+b.total,0),ev=D.evals.filter(e=>e.st===2).length;
+return html`<div>
+<section class="grid md:grid-cols-2 gap-8 items-center py-10 border-b border-ln"><div><${Lb}>01 / Semestre 2027.1<//><h1 class="hd text-4xl md:text-5xl text-balance mt-4">Seminário Presbiteriano Reverendo José Manoel da Conceição</h1><p class="lb mt-6 max-w-xs leading-5">Leituras, trabalhos e provas das ${SUBJ.length} disciplinas do 3º ano.</p><div class="mt-6 flex gap-3 flex-wrap"><${Btn} onClick=${()=>x.go('books')}>Ver leituras <${Ic} n="ArrowRight" s=${14}/><//><button class="gh" onClick=${()=>x.go('evals')}>Avaliações</button><button class="gh" onClick=${()=>x.go('plan')}>Plano de hoje</button></div></div><${Ring} v=${x.tot}/></section>
+<section class="grid grid-cols-3 border-b border-ln text-center">${[[pg+'/'+pt,'Páginas lidas'],[ev+'/'+D.evals.length,'Avaliações concluídas'],[D.books.length,'Leituras ativas']].map((k,i)=>html`<div key=${i} class="py-6 ${i?'border-l border-ln':''}"><div class="hd text-3xl md:text-5xl">${k[0]}</div><${Lb}>${k[1]}<//></div>`)}</section>
+<div class="flex items-center gap-3 border border-co rounded-sm px-4 py-3 mt-6 ${td===3?'bg-co text-black':''}"><${Ic} n="Moon"/><span class="lb">Quarta · 19h00 — Teologia Sistemática 3 · S21 · aula noturna${td===3?' · hoje':''}</span></div>
+<section class="py-8"><${Lb}>02 / Hoje · ${DAYS[td]}<//><div class="grid sm:grid-cols-2 md:grid-cols-3 gap-x-4 mt-4">${hj.length?hj.map((g,i)=>html`<${Slot} key=${i} g=${g} x=${x}/>`):html`<p class="text-sm text-mut">Sem aulas regulares hoje.</p>`}</div></section>
+<section class="py-8 border-t border-ln"><${Lb}>03 / Matérias<//><div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-5">${SUBJ.map(s=>{const p=x.P(s.id);return html`<button key=${s.id} onClick=${()=>x.open(s.id)} class="text-left bg-sf p-5 rounded-md border border-ln hover:border-ink flex flex-col gap-3"><div class="flex justify-between"><${Lb}>${s.p.length>1?'2 professores':'1 professor'}<//><${Ic} n="ArrowUpRight"/></div><h3 class="hd text-2xl">${s.n}</h3><p class="text-xs text-mut">${s.p.join(' / ')}</p><div class="flex items-end justify-between gap-2 mt-auto"><span class="hd text-4xl">${Math.round(p)}%</span><span class="lb text-mut text-right truncate max-w-[9rem]">${nxt(s.id,D)}</span></div><${Bar} v=${p}/></button>`})}</div></section></div>`};
+
+const Grade=({x})=>{const td=new Date().getDay();
+return html`<section class="py-8"><${Lb}>Grade semanal<//><h2 class="hd text-5xl md:text-7xl mt-3">Semana</h2><div class="grid md:grid-cols-5 gap-4 mt-8">${[1,2,3,4,5].map(d=>html`<div key=${d}><div class="lb pb-2 mb-3 border-b-2 ${d===td?'border-bl text-bl':'border-ln text-mut'}">${DAYS[d]}${d===td?' · hoje':''}</div>${GR.filter(g=>g[0]===d).map((g,i)=>html`<${Slot} key=${i} g=${g} x=${x}/>`)}${d===4&&html`<p class="text-xs text-mut">Dia livre de aulas regulares.</p>`}</div>`)}</div></section>`};
+
+const Pick=({f,s,fx})=>html`<${React.Fragment}>${!fx&&html`<${F} l="Matéria"><select class="in" value=${f.sid} onChange=${s('sid')}>${SUBJ.map(j=>html`<option key=${j.id} value=${j.id}>${j.n}</option>`)}</select><//>`}${SB[f.sid].p.length>1&&html`<${F} l="Professor"><select class="in" value=${f.pf} onChange=${s('pf')}><option value="">Geral</option>${SB[f.sid].p.map(p=>html`<option key=${p}>${p}</option>`)}</select><//>`}<//>`;
+
+const BookForm=({x,sid,pf,done,it})=>{const [f,setF]=useState(it?{sid:it.sid,pf:it.pf||'',title:it.title,author:it.author||'',total:String(it.total),read:String(it.read),due:it.due||''}:{sid:sid||SUBJ[0].id,pf:pf||'',title:'',author:'',total:'',read:'0',due:''});
+const s=k=>e=>setF({...f,[k]:e.target.value});
+const add=()=>{const t=+f.total;if(!f.title||!(t>0))return;const o={sid:f.sid,pf:SB[f.sid].p.length>1?f.pf:'',title:f.title,author:f.author,total:t,read:Math.min(t,+f.read||0),due:f.due};x.up('books',L=>it?L.map(y=>y.id===it.id?{...y,...o}:y):[...L,{id:uid(),...o}]);done()};
+return html`<div class="grid sm:grid-cols-3 gap-3 bg-sf border border-ln rounded-md p-4 mt-4"><${Pick} f=${f} s=${s} fx=${!!sid}/><${F} l="Título da obra"><input class="in" value=${f.title} onChange=${s('title')}/><//><${F} l="Autor"><input class="in" value=${f.author} onChange=${s('author')}/><//><${F} l="Total de páginas"><input type="number" min="1" class="in" value=${f.total} onChange=${s('total')}/><//><${F} l="Páginas já lidas"><input type="number" min="0" class="in" value=${f.read} onChange=${s('read')}/><//><${F} l="Prazo de entrega"><input type="date" class="in" value=${f.due} onChange=${s('due')}/><//><div class="sm:col-span-3"><${Btn} onClick=${add}><${Ic} n="Check" s=${14}/> ${it?'Salvar alterações':'Salvar leitura'}<//> <button class="gh ml-2" onClick=${done}>Cancelar</button></div></div>`};
+
+const Book=({b,x,onEdit})=>{const p=b.total?b.read/b.total*100:0,set=n=>x.up('books',L=>L.map(y=>y.id===b.id?{...y,read:Math.max(0,Math.min(b.total,Math.round(n)||0))}:y));
+return html`<div class="bg-sf border border-ln rounded-md p-5"><div class="flex justify-between gap-3"><div><h4 class="font-semibold leading-tight">${b.title}</h4><p class="text-xs text-mut mt-1">${b.author?b.author+' · ':''}${SB[b.sid].n}${b.pf?' · '+b.pf:''}</p></div><div class="flex gap-2 shrink-0 h-fit"><button onClick=${onEdit} class="gh flex items-center gap-1"><${Ic} n="Pencil" s=${12}/> Editar</button><button onClick=${()=>x.up('books',L=>L.filter(y=>y.id!==b.id))} class="gh hover:text-co">Excluir</button></div></div>
+<div class="flex items-end justify-between mt-4"><span class="hd text-4xl">${p.toFixed(0)}%</span><span class="lb text-mut text-right">${b.read}/${b.total} págs · faltam ${(100-p).toFixed(0)}%<br/>prazo ${fd(b.due)}${b.due?' · meta '+fm(tg(b.due,x.D.cfg.buf)):''}</span></div><div class="mt-3"><${Bar} v=${p}/></div>
+<div class="flex flex-wrap items-center gap-2 mt-4"><button class="gh" onClick=${()=>set(b.read+5)}>+5 págs</button><button class="gh" onClick=${()=>set(b.read+10)}>+10 págs</button><label class="lb text-mut flex items-center gap-2 ml-auto">Pág. atual<input type="number" class="in !w-20 !mt-0" key=${b.read} defaultValue=${b.read} onBlur=${e=>set(+e.target.value)} onKeyDown=${e=>e.key==='Enter'&&e.target.blur()}/></label></div>
+<p class="lb text-mut mt-3">Impacto · matéria ${Math.round(x.P(b.sid))}% · semestre ${x.tot.toFixed(1)}%</p></div>`};
+
+const Books=({x,sid,pf})=>{const [o,setO]=useState(false),L=x.D.books.filter(b=>(!sid||b.sid===sid)&&(!pf||b.pf===pf));
+return html`<section class="py-8 ${sid?'border-t border-ln mt-8':''}"><div class="flex justify-between items-center gap-3"><${Lb}>Leituras<//><${Btn} onClick=${()=>setO(o===true?false:true)}><${Ic} n=${o===true?'X':'Plus'} s=${14}/> Nova leitura<//></div>${!sid&&html`<h2 class="hd text-5xl md:text-7xl mt-3">Leituras</h2>`}${o===true&&html`<${BookForm} x=${x} sid=${sid} pf=${pf} done=${()=>setO(false)}/>`}<div class="grid md:grid-cols-2 gap-4 mt-5">${L.map(b=>o&&o.id===b.id?html`<div key=${b.id} class="md:col-span-2"><${BookForm} it=${b} x=${x} sid=${sid} pf=${pf} done=${()=>setO(false)}/></div>`:html`<${Book} key=${b.id} b=${b} x=${x} onEdit=${()=>setO(b)}/>`)}</div>${!L.length&&html`<p class="text-sm text-mut mt-5">Nenhuma leitura ainda. Cadastre o primeiro livro ou artigo.</p>`}</section>`};
+
+const EvForm=({x,sid,pf,done,it})=>{const [f,setF]=useState(it?{sid:it.sid,pf:it.pf||'',t:it.t,title:it.title,date:it.date||'',w:it.w||'',steps:false}:{sid:sid||SUBJ[0].id,pf:pf||'',t:'Trabalho',title:'',date:'',w:'',steps:true});
+const s=k=>e=>setF({...f,[k]:e.target.type==='checkbox'?e.target.checked:e.target.value});
+const add=()=>{if(!f.title)return;const o={sid:f.sid,pf:SB[f.sid].p.length>1?f.pf:'',t:f.t,title:f.title,date:f.date,w:f.w};x.up('evals',L=>it?L.map(y=>y.id===it.id?{...y,...o}:y):[...L,{id:uid(),...o,st:0,subs:f.t!=='Prova'&&f.steps?STEPS.map(t=>({t,d:0})):[]}]);done()};
+return html`<div class="grid sm:grid-cols-3 gap-3 bg-sf border border-ln rounded-md p-4 mt-4"><${Pick} f=${f} s=${s} fx=${!!sid}/><${F} l="Tipo"><select class="in" value=${f.t} onChange=${s('t')}>${TY.map(t=>html`<option key=${t}>${t}</option>`)}</select><//><${F} l="Título"><input class="in" value=${f.title} onChange=${s('title')}/><//><${F} l="Data de entrega / realização"><input type="date" class="in" value=${f.date} onChange=${s('date')}/><//><${F} l="Peso / nota"><input class="in" placeholder="ex.: 3,0" value=${f.w} onChange=${s('w')}/><//>${!it&&html`<label class="flex items-center gap-2 text-sm self-end pb-2"><input type="checkbox" checked=${f.steps} onChange=${s('steps')}/> Dividir em etapas</label>`}<div class="sm:col-span-3"><${Btn} onClick=${add}><${Ic} n="Check" s=${14}/> ${it?'Salvar alterações':'Salvar avaliação'}<//> <button class="gh ml-2" onClick=${done}>Cancelar</button></div></div>`};
+
+const Ev=({e,x,sid,onEdit})=>{const [n,setN]=useState(''),p=frac(e)*100,upd=fn=>x.up('evals',L=>L.map(y=>y.id===e.id?fn(y):y));
+const tog=i=>upd(y=>{const subs=y.subs.map((z,j)=>j===i?{...z,d:z.d?0:1}:z),k=subs.filter(z=>z.d).length;return{...y,subs,st:k===subs.length?2:k?1:0}});
+const addSub=()=>{if(!n.trim())return;upd(y=>({...y,subs:[...y.subs,{t:n.trim(),d:0}],st:y.st===2?1:y.st}));setN('')};
+return html`<div class="bg-sf border border-ln rounded-md p-5"><div class="flex justify-between gap-3"><div><span class="lb px-2 py-1 rounded-sm ${e.t==='Prova'?'bg-co text-black':'bg-bl text-white'}">${e.t}</span><h4 class="font-semibold leading-tight mt-3">${e.title}</h4><p class="text-xs text-mut mt-1">${sid?'':SB[e.sid].n+' · '}${e.pf?e.pf+' · ':''}${fd(e.date)}${e.date&&e.t!=='Prova'?' (meta '+fm(tg(e.date,x.D.cfg.buf))+')':''}${e.w?' · peso '+e.w:''}</p></div><div class="flex gap-2 shrink-0 h-fit"><button onClick=${onEdit} class="gh flex items-center gap-1"><${Ic} n="Pencil" s=${12}/> Editar</button><button onClick=${()=>x.up('evals',L=>L.filter(y=>y.id!==e.id))} class="gh hover:text-co">Excluir</button></div></div>
+<div class="flex items-center gap-3 mt-4"><span class="hd text-3xl">${p.toFixed(0)}%</span><div class="flex-1"><${Bar} v=${p}/></div><select aria-label="Status" class="in !w-auto !mt-0" value=${e.st} onChange=${ev=>upd(y=>({...y,st:+ev.target.value}))}>${ST.map((t,i)=>html`<option key=${i} value=${i}>${t}</option>`)}</select></div>
+<ul class="mt-3 space-y-1">${e.subs.map((z,i)=>html`<li key=${i} class="flex items-center gap-2 text-sm"><input type="checkbox" checked=${!!z.d} onChange=${()=>tog(i)}/><span class=${z.d?'line-through text-mut':''}>${z.t}</span></li>`)}</ul>
+<div class="flex gap-2 mt-3"><input class="in !mt-0" placeholder="Nova etapa" value=${n} onChange=${ev=>setN(ev.target.value)} onKeyDown=${ev=>ev.key==='Enter'&&addSub()}/><button class="gh" onClick=${addSub}>Adicionar</button></div></div>`};
+
+const Evals=({x,sid,pf})=>{const [o,setO]=useState(false),L=x.D.evals.filter(e=>(!sid||e.sid===sid)&&(!pf||e.pf===pf)).sort((a,b)=>(a.date||'9').localeCompare(b.date||'9'));
+return html`<section class="py-8 border-t border-ln mt-8"><div class="flex justify-between items-center gap-3"><${Lb}>Trabalhos e provas<//><${Btn} onClick=${()=>setO(o===true?false:true)}><${Ic} n=${o===true?'X':'Plus'} s=${14}/> Nova avaliação<//></div>${!sid&&html`<h2 class="hd text-5xl md:text-7xl mt-3">Avaliações</h2>`}${o===true&&html`<${EvForm} x=${x} sid=${sid} pf=${pf} done=${()=>setO(false)}/>`}<div class="grid md:grid-cols-2 gap-4 mt-5">${L.map(e=>o&&o.id===e.id?html`<div key=${e.id} class="md:col-span-2"><${EvForm} it=${e} x=${x} sid=${sid} pf=${pf} done=${()=>setO(false)}/></div>`:html`<${Ev} key=${e.id} e=${e} x=${x} sid=${sid} onEdit=${()=>setO(e)}/>`)}</div>${!L.length&&html`<p class="text-sm text-mut mt-5">Nenhuma avaliação ainda. Cadastre um trabalho ou uma prova.</p>`}</section>`};
+
+const Subj=({x})=>{const s=SB[x.sid],multi=s.p.length>1,pf=multi?x.pf:'',p=x.P(s.id);
+return html`<section class="py-8"><button onClick=${()=>x.go('home')} class="lb flex items-center gap-2 text-mut"><${Ic} n="ArrowLeft" s=${14}/> Painel</button>
+<div class="grid md:grid-cols-3 gap-6 mt-6 items-end"><div class="md:col-span-2"><${Lb}>Matéria<//><h2 class="hd text-5xl md:text-7xl mt-2">${s.n}</h2></div><div><span class="hd text-6xl">${Math.round(p)}%</span><div class="mt-3"><${Bar} v=${p}/></div></div></div>
+${multi&&html`<div class="flex gap-2 mt-6 flex-wrap">${['',...s.p].map(t=>html`<button key=${t||'all'} onClick=${()=>x.setPf(t)} class="lb px-3 py-2 rounded-sm border ${pf===t?'bg-ink text-bg border-ink':'border-ln'}">${t||'Todos'}</button>`)}</div>`}
+<div class="grid sm:grid-cols-2 gap-3 mt-6">${GR.filter(g=>g[3]===s.id&&(!pf||g[4]===pf)).map((g,i)=>html`<div key=${i} class="border border-ln rounded-md p-3 text-sm"><b>${DAYS[g[0]]}</b> · ${g[1]}–${g[2]} · Sala ${g[5]}<div class="text-xs text-mut mt-1">${g[4]}${g[6]?' · '+g[6]:''}</div></div>`)}</div>
+<${Books} x=${x} sid=${s.id} pf=${pf}/><${Evals} x=${x} sid=${s.id} pf=${pf}/></section>`};
+
+const Backup=({x,close})=>{const [t,setT]=useState(JSON.stringify({books:x.D.books,evals:x.D.evals,cfg:x.D.cfg},null,1)),[m,setM]=useState('');
+const imp=s=>{try{const j=JSON.parse(s);if(!Array.isArray(j.books)||!Array.isArray(j.evals))throw 0;x.setD(d=>({...d,books:j.books,evals:j.evals,cfg:{...d.cfg,...j.cfg}}));setM('Backup importado.')}catch(e){setM('JSON inválido: use um backup exportado por este app.')}};
+const dl=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download='rotina-teologia-backup.json';a.click();setM('Se o download não iniciar, use Copiar e salve o texto em um arquivo .json.')};
+const cp=async()=>{try{await navigator.clipboard.writeText(t);setM('Copiado.')}catch(e){setM('Selecione o texto e copie manualmente.')}};
+const fl=e=>{const r=new FileReader();r.onload=()=>{setT(r.result);imp(r.result)};if(e.target.files[0])r.readAsText(e.target.files[0])};
+return html`<div class="fixed inset-0 bg-black/60 grid place-items-center p-4 z-50"><div class="bg-bg border border-ln rounded-md p-5 w-full max-w-xl"><div class="flex justify-between"><${Lb}>Backup (JSON)<//><button aria-label="Fechar" onClick=${close}><${Ic} n="X"/></button></div><textarea class="in h-56 font-mono !text-xs" value=${t} onChange=${e=>setT(e.target.value)}></textarea><div class="flex flex-wrap gap-2 mt-3"><${Btn} onClick=${dl}><${Ic} n="Download" s=${14}/> Exportar<//><button class="gh" onClick=${cp}>Copiar</button><button class="gh" onClick=${()=>imp(t)}>Importar do texto</button><label class="gh cursor-pointer">Importar arquivo<input type="file" accept=".json,application/json" class="hidden" onChange=${fl}/></label></div><p class="text-xs text-mut mt-3 min-h-[1rem]">${m}</p></div></div>`};
+
+const Plan=({x})=>{const D=x.D,c=D.cfg,R=plan(D),td=new Date().getDay(),on=c.sd.includes(td),sm=R.reduce((a,r)=>a+r.min,0),
+set=k=>e=>x.setD(d=>({...d,cfg:{...d.cfg,[k]:Math.max(0,+e.target.value||0)}})),
+tgl=i=>x.setD(d=>({...d,cfg:{...d.cfg,sd:d.cfg.sd.includes(i)?d.cfg.sd.filter(y=>y!==i):[...d.cfg.sd,i]}})),
+ex=['at','nt'].map(s=>[s,R.filter(r=>r.sid===s)]),
+pv=D.evals.filter(e=>e.t==='Prova'&&e.st<2&&e.date).sort((a,b)=>a.date.localeCompare(b.date));
+return html`<section class="py-8"><${Lb}>Plano de estudo<//><h2 class="hd text-5xl md:text-7xl mt-3">Plano</h2>
+<div class="grid sm:grid-cols-4 gap-3 bg-sf border border-ln rounded-md p-4 mt-6"><${F} l="Entregar antes (dias)"><input type="number" class="in" value=${c.buf} onChange=${set('buf')}/><//><${F} l="Min por pág. (geral)"><input type="number" class="in" value=${c.mp} onChange=${set('mp')}/><//><${F} l="Min por pág. (exegese)"><input type="number" class="in" value=${c.mpx} onChange=${set('mpx')}/><//><${F} l="Min por etapa de trabalho"><input type="number" class="in" value=${c.me} onChange=${set('me')}/><//>
+<div class="sm:col-span-4"><${Lb}>Dias de estudo<//><div class="flex gap-2 mt-2 flex-wrap">${['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map((d,i)=>html`<button key=${i} onClick=${()=>tgl(i)} class=${'lb px-3 py-2 rounded-sm border '+(c.sd.includes(i)?'bg-ink text-bg border-ink':'border-ln')}>${d}</button>`)}</div></div></div>
+<p class="text-xs text-mut mt-3">Meta = prazo menos ${c.buf} dias. O ritmo usa só os dias de estudo marcados. Leituras e trabalhos sem prazo ficam fora do plano; provas mantêm a data real.</p>
+<div class="mt-8"><${Lb}>Hoje · ${DAYS[td]}<//>${!on?html`<p class="text-sm text-mut mt-3">Hoje não é dia de estudo.</p>`:!R.length?html`<p class="text-sm text-mut mt-3">Cadastre leituras e trabalhos com prazo para gerar o plano.</p>`:html`<div><div class="grid md:grid-cols-2 gap-3 mt-3">${R.map(r=>html`<div key=${r.id} class="bg-sf border border-ln rounded-md p-4 flex justify-between gap-3"><div><div class="font-semibold leading-tight">${r.title}</div><div class="text-xs text-mut mt-1">${r.go}${r.ppd?' · '+r.ppd+' págs':''}</div></div><span class="hd text-2xl whitespace-nowrap">${hm(r.min)}</span></div>`)}</div><p class="mt-4"><span class="hd text-4xl">${hm(sm)}</span> <${Lb}>total hoje<//></p></div>`}</div>
+<div class="mt-10 pt-8 border-t border-ln"><${Lb}>Tempo diário nas exegeses<//><div class="grid sm:grid-cols-2 gap-4 mt-4">${ex.map(([s,L])=>html`<div key=${s} class="bg-sf border border-ln rounded-md p-5"><${Lb}>${SB[s].n}<//><div class="hd text-5xl mt-3">${L.length?hm(L.reduce((a,r)=>a+r.min,0)):'—'}</div><p class="text-xs text-mut mt-2">por dia · ${L.length} item(ns) com prazo</p></div>`)}</div></div>
+<div class="mt-10 pt-8 border-t border-ln"><${Lb}>Ordem de prioridade (meta mais próxima primeiro)<//><ol class="mt-3">${R.map((r,i)=>html`<li key=${r.id} class="flex gap-4 py-3 border-b border-ln items-start"><span class="hd text-2xl w-8">${i+1}</span><div class="flex-1"><div class="font-semibold leading-tight">${r.title}</div><div class="text-xs text-mut mt-1">${SB[r.sid].n}${r.pf?' · '+r.pf:''} · ${r.k}</div></div><div class="text-right"><div class=${'lb '+(r.n?'':'text-co')}>${r.n?'meta '+fm(r.t)+' · '+r.n+' dias de estudo':'meta vencida: comece hoje'}</div><div class="text-xs text-mut mt-1">${r.ppd?r.ppd+' págs/dia · ':''}${hm(r.min)}/dia</div></div></li>`)}</ol>${!R.length&&html`<p class="text-sm text-mut mt-3">Nada a programar ainda.</p>`}</div>
+${pv.length>0&&html`<div class="mt-10 pt-8 border-t border-ln"><${Lb}>Provas<//><ul class="mt-3">${pv.map(e=>html`<li key=${e.id} class="flex justify-between gap-3 py-2 border-b border-ln text-sm"><span>${e.title} · ${SB[e.sid].n}</span><span class="lb text-mut">${fd(e.date)} · ${Math.ceil((new Date(e.date+'T12:00:00')-new Date())/864e5)} dias</span></li>`)}</ul></div>`}</section>`};
+const NAV=[['home','Painel'],['grade','Grade'],['books','Leituras'],['evals','Avaliações'],['plan','Plano']];
+function App(){
+const [D,setD]=useState(()=>{let l=null;try{l=JSON.parse(localStorage.getItem(KEY))}catch(e){}return{books:[],evals:[],theme:null,...l,cfg:{...DC,...(l&&l.cfg)}}});
+const [v,setV]=useState('home'),[sid,setSid]=useState(null),[pf,setPf]=useState(''),[bk,setBk]=useState(false);
+useEffect(()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}},[D]);
+useEffect(()=>{if(D.theme)document.documentElement.dataset.theme=D.theme;else delete document.documentElement.dataset.theme},[D.theme]);
+const dark=D.theme?D.theme==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;
+const go=k=>{setV(k);window.scrollTo(0,0)};
+const x={D,setD,v,go,sid,pf,setPf,up:(k,fn)=>setD(d=>({...d,[k]:fn(d[k])})),P:s=>pct(s,D.books,D.evals),open:(s,p='')=>{setSid(s);setPf(p);go('subj')}};
+x.tot=SUBJ.reduce((a,s)=>a+x.P(s.id),0)/SUBJ.length;
+return html`<div><header class="flex items-center justify-between gap-4 py-5 border-b border-ln flex-wrap"><div class="flex items-baseline gap-4"><b class="hd text-2xl">Rotina®</b><span class="lb text-mut hidden sm:block">Teologia / 3º ano / 2027.1</span></div>
+<nav class="flex gap-5 items-center flex-wrap">${NAV.map(([k,l])=>html`<button key=${k} onClick=${()=>go(k)} class="lb ${v===k?'text-bl underline underline-offset-8':''}">${l}</button>`)}<button aria-label="Backup" onClick=${()=>setBk(true)}><${Ic} n="Download"/></button><button aria-label="Alternar tema" onClick=${()=>setD(d=>({...d,theme:dark?'light':'dark'}))}><${Ic} n=${dark?'Sun':'Moon'}/></button></nav></header>
+<main>${v==='home'&&html`<${Home} x=${x}/>`}${v==='grade'&&html`<${Grade} x=${x}/>`}${v==='books'&&html`<${Books} x=${x}/>`}${v==='evals'&&html`<${Evals} x=${x}/>`}${v==='subj'&&html`<${Subj} x=${x}/>`}${v==='plan'&&html`<${Plan} x=${x}/>`}</main>
+<footer class="lb text-mut border-t border-ln pt-5 mt-10">Salvo automaticamente neste navegador</footer>${bk&&html`<${Backup} x=${x} close=${()=>setBk(false)}/>`}</div>`}
+ReactDOM.createRoot(document.getElementById('r')).render(html`<${App}/>`);
+</script>
+</body>
+</html>
