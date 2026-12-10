@@ -391,6 +391,10 @@ const SUBJ=[
 const SB=Object.fromEntries(SUBJ.map(s=>[s.id,s]));
 // [dia, início, fim, matéria, professor, sala, nota]
 const GR=[[1,'08h45','10h25','mu','Rev. Chun','S23'],[2,'07h00','08h40','pp3','Rev. André Silvério','Capela'],[2,'08h45','10h25','at','Rev. Dario','S21'],[2,'10h40','12h20','cv','Rev. Hermisten','S22'],[3,'07h00','08h40','hi','Rev. Cristhian','S22'],[3,'08h45','10h25','hi','Rev. Cristhian','S22'],[3,'10h40','12h20','po','Rev. Jônatas M','S23'],[3,'19h00','20h30','ts','Rev. Hermisten','S21','Noturno'],[5,'08h45','10h25','ac','Rev. Sérgio','S21'],[5,'10h40','12h20','nt','Rev. Jair P','S23']];
+const SUBJ0=JSON.parse(JSON.stringify(SUBJ)),GR0=JSON.parse(JSON.stringify(GR));
+const catOf=d=>d.cat?JSON.parse(d.cat):{subj:SUBJ0,grid:GR0};
+const syncCat=d=>{const c=catOf(d);SUBJ.splice(0,SUBJ.length,...c.subj);GR.splice(0,GR.length,...c.grid);for(const k in SB)delete SB[k];SUBJ.forEach(s=>{SB[s.id]=s})};
+const upCat=(x,fn)=>x.setD(d=>{const [c,extra]=fn(catOf(d),d);return{...d,...extra,cat:JSON.stringify(c)}});
 const TY=['Prova','Fichamento','Resenha','Exegese','Seminário','Trabalho'];
 const ST=['Não iniciado','Em andamento','Concluído'];
 const STEPS=['Pesquisa bibliográfica','Rascunho','Revisão','Entrega'];
@@ -424,12 +428,27 @@ const Home=({x})=>{const D=x.D,td=new Date().getDay(),hj=GR.filter(g=>g[0]===td)
 return html`<div>
 <section class="grid md:grid-cols-2 gap-8 items-center py-10 border-b border-ln"><div><${Lb}>01 / Semestre 2027.1<//><h1 class="hd text-4xl md:text-5xl text-balance mt-4">Seminário Presbiteriano Reverendo José Manoel da Conceição</h1><p class="lb mt-6 max-w-xs leading-5">Leituras, trabalhos e provas das ${SUBJ.length} disciplinas do 3º ano.</p><div class="mt-6 flex gap-3 flex-wrap"><${Btn} onClick=${()=>x.go('books')}>Ver leituras <${Ic} n="ArrowRight" s=${14}/><//><button class="gh" onClick=${()=>x.go('evals')}>Avaliações</button><button class="gh" onClick=${()=>x.go('plan')}>Plano de hoje</button></div></div><${Ring} v=${x.tot}/></section>
 <section class="grid grid-cols-3 border-b border-ln text-center">${[[pg+'/'+pt,'Páginas lidas'],[ev+'/'+D.evals.length,'Avaliações concluídas'],[D.books.length,'Leituras ativas']].map((k,i)=>html`<div key=${i} class="py-6 ${i?'border-l border-ln':''}"><div class="hd text-3xl md:text-5xl">${k[0]}</div><${Lb}>${k[1]}<//></div>`)}</section>
-<div class="flex items-center gap-3 border border-co rounded-sm px-4 py-3 mt-6 ${td===3?'bg-co text-black':''}"><${Ic} n="Moon"/><span class="lb">Quarta · 19h00 — Teologia Sistemática 3 · S21 · aula noturna${td===3?' · hoje':''}</span></div>
+${GR.filter(g=>g[6]==='Noturno').map((g,i)=>html`<div key=${i} class="flex items-center gap-3 border border-co rounded-sm px-4 py-3 mt-6 ${td===g[0]?'bg-co text-black':''}"><${Ic} n="Moon"/><span class="lb">${DAYS[g[0]]} · ${g[1]} — ${SB[g[3]].n} · ${g[5]} · aula noturna${td===g[0]?' · hoje':''}</span></div>`)}
 <section class="py-8"><${Lb}>02 / Hoje · ${DAYS[td]}<//><div class="grid sm:grid-cols-2 md:grid-cols-3 gap-x-4 mt-4">${hj.length?hj.map((g,i)=>html`<${Slot} key=${i} g=${g} x=${x}/>`):html`<p class="text-sm text-mut">Sem aulas regulares hoje.</p>`}</div></section>
 <section class="py-8 border-t border-ln"><${Lb}>03 / Matérias<//><div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-5">${SUBJ.map(s=>{const p=x.P(s.id);return html`<button key=${s.id} onClick=${()=>x.open(s.id)} class="text-left bg-sf p-5 rounded-md border border-ln hover:border-ink flex flex-col gap-3"><div class="flex justify-between"><${Lb}>${s.p.length>1?'2 professores':'1 professor'}<//><${Ic} n="ArrowUpRight"/></div><h3 class="hd text-2xl">${s.n}</h3><p class="text-xs text-mut">${s.p.join(' / ')}</p><div class="flex items-end justify-between gap-2 mt-auto"><span class="hd text-4xl">${Math.round(p)}%</span><span class="lb text-mut text-right truncate max-w-[9rem]">${nxt(s.id,D)}</span></div><${Bar} v=${p}/></button>`})}</div></section></div>`};
 
-const Grade=({x})=>{const td=new Date().getDay();
-return html`<section class="py-8"><${Lb}>Grade semanal<//><h2 class="hd text-5xl md:text-7xl mt-3">Semana</h2><div class="grid md:grid-cols-5 gap-4 mt-8">${[1,2,3,4,5].map(d=>html`<div key=${d}><div class="lb pb-2 mb-3 border-b-2 ${d===td?'border-bl text-bl':'border-ln text-mut'}">${DAYS[d]}${d===td?' · hoje':''}</div>${GR.filter(g=>g[0]===d).map((g,i)=>html`<${Slot} key=${i} g=${g} x=${x}/>`)}${d===4&&html`<p class="text-xs text-mut">Dia livre de aulas regulares.</p>`}</div>`)}</div></section>`};
+const Grade=({x})=>{const td=new Date().getDay(),[ed,setEd]=useState(false);
+return html`<section class="py-8"><div class="flex justify-between items-center gap-3"><${Lb}>Grade semanal<//><${Btn} onClick=${()=>setEd(!ed)}><${Ic} n=${ed?'X':'Pencil'} s=${14}/> Editar horários e matérias<//></div><h2 class="hd text-5xl md:text-7xl mt-3">Semana</h2>${ed&&html`<${EditGrade} x=${x}/>`}<div class="grid md:grid-cols-5 gap-4 mt-8">${[1,2,3,4,5].map(d=>html`<div key=${d}><div class="lb pb-2 mb-3 border-b-2 ${d===td?'border-bl text-bl':'border-ln text-mut'}">${DAYS[d]}${d===td?' · hoje':''}</div>${GR.filter(g=>g[0]===d).map((g,i)=>html`<${Slot} key=${i} g=${g} x=${x}/>`)}${!GR.some(g=>g[0]===d)&&html`<p class="text-xs text-mut">Dia livre de aulas regulares.</p>`}</div>`)}</div></section>`};
+
+const EditGrade=({x})=>{const [n,setN]=useState(''),[pr,setPr]=useState('');
+const ps=t=>t.split(',').map(y=>y.trim()).filter(Boolean);
+const I=(v,f,ph)=>html`<input class="in !mt-0" key=${'k'+v} defaultValue=${v} placeholder=${ph} onBlur=${e=>e.target.value!==String(v)&&f(e.target.value)}/>`;
+const sub=(id,o)=>upCat(x,c=>[{...c,subj:c.subj.map(s=>s.id===id?{...s,...o}:s)}]);
+const slot=(i,k,v)=>upCat(x,c=>[{...c,grid:c.grid.map((g,j)=>j===i?Object.assign([...g],{[k]:v}):g)}]);
+const delS=s=>{if(SUBJ.length<2)return alert('Mantenha ao menos uma matéria.');if(confirm('Excluir “'+s.n+'” com suas leituras, avaliações e horários?'))upCat(x,(c,d)=>[{subj:c.subj.filter(y=>y.id!==s.id),grid:c.grid.filter(g=>g[3]!==s.id)},{books:d.books.filter(b=>b.sid!==s.id),evals:d.evals.filter(e=>e.sid!==s.id)}])};
+const addS=()=>{if(!n.trim())return;const o={id:uid(),n:n.trim(),p:ps(pr).length?ps(pr):['Professor']};upCat(x,c=>[{...c,subj:[...c.subj,o]}]);setN('');setPr('')};
+const rows=GR.map((g,i)=>[g,i]).sort((a,b)=>a[0][0]-b[0][0]||a[0][1].localeCompare(b[0][1]));
+return html`<div class="bg-sf border border-ln rounded-md p-4 mt-6"><${Lb}>Matérias<//>
+<div class="space-y-2 mt-3">${SUBJ.map(s=>html`<div key=${s.id} class="grid sm:grid-cols-3 gap-2">${I(s.n,v=>v.trim()&&sub(s.id,{n:v.trim()}),'Nome')}${I(s.p.join(', '),v=>sub(s.id,{p:ps(v).length?ps(v):s.p}),'Professores (separe por vírgula)')}<button class="gh hover:text-co" onClick=${()=>delS(s)}>Excluir matéria</button></div>`)}</div>
+<div class="grid sm:grid-cols-3 gap-2 mt-3"><input class="in !mt-0" placeholder="Nova matéria" value=${n} onChange=${e=>setN(e.target.value)}/><input class="in !mt-0" placeholder="Professor(es)" value=${pr} onChange=${e=>setPr(e.target.value)}/><${Btn} onClick=${addS}>Adicionar matéria<//></div>
+<div class="mt-8"><${Lb}>Horários<//></div>
+<div class="space-y-2 mt-3">${rows.map(([g,i])=>html`<div key=${i} class="grid sm:grid-cols-4 gap-2 border-b border-ln pb-2"><select class="in !mt-0" value=${g[0]} onChange=${e=>slot(i,0,+e.target.value)}>${[1,2,3,4,5].map(d=>html`<option key=${d} value=${d}>${DAYS[d]}</option>`)}</select>${I(g[1],v=>slot(i,1,v),'Início')}${I(g[2],v=>slot(i,2,v),'Fim')}<select class="in !mt-0" value=${g[3]} onChange=${e=>slot(i,3,e.target.value)}>${SUBJ.map(s=>html`<option key=${s.id} value=${s.id}>${s.n}</option>`)}</select>${I(g[4]||'',v=>slot(i,4,v),'Professor')}${I(g[5]||'',v=>slot(i,5,v),'Sala')}${I(g[6]||'',v=>slot(i,6,v),'Obs. (ex.: Noturno)')}<button class="gh hover:text-co" onClick=${()=>upCat(x,c=>[{...c,grid:c.grid.filter((_,j)=>j!==i)}])}>Excluir horário</button></div>`)}</div>
+<div class="mt-3"><${Btn} onClick=${()=>upCat(x,c=>[{...c,grid:[...c.grid,[1,'08h00','09h40',c.subj[0].id,c.subj[0].p[0],'','']]}])}>Novo horário<//></div></div>`};
 
 const Pick=({f,s,fx})=>html`<${React.Fragment}>${!fx&&html`<${F} l="Matéria"><select class="in" value=${f.sid} onChange=${s('sid')}>${SUBJ.map(j=>html`<option key=${j.id} value=${j.id}>${j.n}</option>`)}</select><//>`}${SB[f.sid].p.length>1&&html`<${F} l="Professor"><select class="in" value=${f.pf} onChange=${s('pf')}><option value="">Geral</option>${SB[f.sid].p.map(p=>html`<option key=${p}>${p}</option>`)}</select><//>`}<//>`;
 
@@ -643,6 +662,7 @@ function useAgenda(session) {
 
 function App({session,leave}){
 const {data:D,change:setD,pending,status,retry}=useAgenda(session);
+syncCat(D);
 const [share,setShare]=useState(false);
 const [v,setV]=useState('home'),[sid,setSid]=useState(null),[pf,setPf]=useState(''),[bk,setBk]=useState(false);
 useEffect(()=>{if(D.theme)document.documentElement.dataset.theme=D.theme;else delete document.documentElement.dataset.theme},[D.theme]);
